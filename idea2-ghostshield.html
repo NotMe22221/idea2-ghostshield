@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GhostShield — Adaptive Cyber Deception</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a05;
+    --surface: #090e09;
+    --border: #0d1a0d;
+    --accent: #00ff41;
+    --accent2: #39ff14;
+    --amber: #ffb800;
+    --red: #ff3c3c;
+    --text: #b8d4b8;
+    --muted: #3d5c3d;
+    --glow: rgba(0,255,65,0.1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Matrix rain effect */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,255,65,0.015) 2px,
+        rgba(0,255,65,0.015) 4px
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .noise {
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 40px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* HEADER */
+  header {
+    padding: 60px 0 0;
+    position: relative;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mono-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .status-row {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .status-item {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-item.active { color: var(--accent); }
+  .status-item.active::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .hero-layout {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 60px;
+    align-items: end;
+    padding-bottom: 60px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(72px, 12vw, 140px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(0,255,65,0.3), 0 0 80px rgba(0,255,65,0.1);
+  }
+
+  h1 .ghost { 
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(0,255,65,0.4);
+    text-shadow: none;
+  }
+
+  .sub-headline {
+    font-size: 18px;
+    color: var(--muted);
+    max-width: 520px;
+    line-height: 1.7;
+    margin-top: 20px;
+    font-weight: 300;
+  }
+
+  .sub-headline strong { color: var(--text); font-weight: 600; }
+
+  /* TERMINAL VISUAL */
+  .terminal {
+    width: 340px;
+    background: #000;
+    border: 1px solid var(--muted);
+    flex-shrink: 0;
+  }
+
+  .term-bar {
+    background: #111;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .term-dot.r { background: #ff5f57; }
+  .term-dot.y { background: #ffbd2e; }
+  .term-dot.g { background: #28ca41; }
+
+  .term-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #555;
+    margin-left: auto;
+    letter-spacing: 1px;
+  }
+
+  .term-body {
+    padding: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 2;
+    min-height: 280px;
+  }
+
+  .term-line { display: block; }
+  .term-line.cmd { color: var(--accent); }
+  .term-line.out { color: #557755; }
+  .term-line.warn { color: var(--amber); }
+  .term-line.ok { color: var(--accent2); }
+  .term-line.blank { color: transparent; user-select: none; }
+
+  .term-cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--accent);
+    animation: cursor 1s infinite;
+    vertical-align: middle;
+    margin-left: 2px;
+  }
+
+  @keyframes cursor { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  .term-line span { animation: fadeIn 0.3s ease both; }
+  .term-line:nth-child(1) span { animation-delay: 0.2s; }
+  .term-line:nth-child(2) span { animation-delay: 0.5s; }
+  .term-line:nth-child(3) span { animation-delay: 0.8s; }
+  .term-line:nth-child(4) span { animation-delay: 1.1s; }
+  .term-line:nth-child(5) span { animation-delay: 1.4s; }
+  .term-line:nth-child(6) span { animation-delay: 1.7s; }
+  .term-line:nth-child(7) span { animation-delay: 2.0s; }
+  .term-line:nth-child(8) span { animation-delay: 2.3s; }
+  .term-line:nth-child(9) span { animation-delay: 2.6s; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* SECTIONS */
+  section { padding: 60px 0; border-bottom: 1px solid var(--border); }
+
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 36px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::before {
+    content: '//';
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* HOW IT WORKS — FLOW */
+  .phase-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    position: relative;
+  }
+
+  .phase-grid::before {
+    content: '';
+    position: absolute;
+    top: 32px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent), var(--accent), transparent);
+    opacity: 0.2;
+  }
+
+  .phase {
+    padding: 0 20px 0 0;
+    position: relative;
+  }
+
+  .phase-number {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .phase-number::before {
+    content: '';
+    width: 12px; height: 12px;
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .phase h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+
+  .phase p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* GHOST ENVIRONMENT SHOWCASE */
+  .ghost-demo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--border);
+  }
+
+  .ghost-pane {
+    padding: 32px;
+    background: var(--bg);
+  }
+
+  .pane-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pane-label.real { color: var(--amber); }
+  .pane-label.fake { color: var(--accent); }
+
+  .data-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(13,26,13,0.8);
+  }
+
+  .data-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    width: 140px;
+    flex-shrink: 0;
+  }
+
+  .data-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+
+  .data-val.real-val { color: var(--amber); }
+  .data-val.fake-val { color: var(--accent); }
+
+  .data-val.classified {
+    background: var(--amber);
+    color: #000;
+    padding: 1px 6px;
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+
+  .ghost-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 1px;
+    margin-left: auto;
+  }
+
+  .ghost-tag.ai { 
+    border: 1px solid rgba(0,255,65,0.3);
+    color: var(--accent);
+    background: rgba(0,255,65,0.05);
+  }
+
+  .monitor-box {
+    margin-top: 2px;
+    padding: 24px 32px;
+    background: rgba(0,255,65,0.03);
+    border: 1px solid rgba(0,255,65,0.1);
+    display: flex;
+    gap: 40px;
+    align-items: center;
+  }
+
+  .monitor-stat { text-align: center; }
+
+  .monitor-stat .n {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .monitor-stat .l {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .monitor-divider { width: 1px; background: var(--border); height: 60px; }
+
+  /* 10X TABLE */
+  .vs-block {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--border);
+  }
+
+  .vs-side {
+    background: var(--bg);
+    padding: 36px;
+  }
+
+  .vs-side h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .vs-side.old h3 { color: var(--red); }
+  .vs-side.new h3 { color: var(--accent); }
+
+  .vs-item {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+
+  .vs-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  .vs-item p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .vs-item p strong { color: var(--text); }
+
+  /* EXISTING */
+  .existing-list { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
+
+  .existing-item {
+    display: grid;
+    grid-template-columns: 200px 1fr 1fr;
+    gap: 24px;
+    padding: 20px 24px;
+    border: 1px solid var(--border);
+    align-items: start;
+    transition: border-color 0.3s;
+  }
+
+  .existing-item:hover { border-color: rgba(0,255,65,0.2); }
+
+  .ex-name { font-size: 15px; font-weight: 600; color: #fff; }
+  .ex-type {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .ex-does { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .ex-gap {
+    font-size: 13px;
+    color: var(--red);
+    line-height: 1.6;
+    display: flex;
+    gap: 8px;
+  }
+
+  .ex-gap::before { content: '↳'; flex-shrink: 0; }
+
+  /* QUOTE */
+  .final-quote {
+    padding: 80px 0 60px;
+    text-align: center;
+  }
+
+  .final-quote .big-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(32px, 5vw, 56px);
+    color: var(--accent);
+    letter-spacing: 3px;
+    line-height: 1.2;
+    text-shadow: 0 0 40px rgba(0,255,65,0.2);
+  }
+
+  .final-quote .big-text .dim {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(0,255,65,0.3);
+  }
+
+  @media (max-width: 768px) {
+    .hero-layout, .ghost-demo, .vs-block { grid-template-columns: 1fr; }
+    .phase-grid { grid-template-columns: 1fr 1fr; }
+    .existing-item { grid-template-columns: 1fr; }
+    .terminal { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<div class="container">
+  <header>
+    <div class="top-bar">
+      <span class="mono-label">Moonshot Idea 02 — Hackathon 2026</span>
+      <div class="status-row">
+        <span class="status-item active">THREAT ACTIVE</span>
+        <span class="status-item">DECOY DEPLOYED</span>
+        <span class="status-item">INTEL COLLECTING</span>
+      </div>
+    </div>
+
+    <div class="hero-layout">
+      <div>
+        <h1>
+          GHOST<br>
+          <span class="ghost">SHIELD</span>
+        </h1>
+        <p class="sub-headline">
+          When hackers break in, they find <strong>exactly what they expect</strong> — and it's all fake. The system they think they've compromised is an AI-generated illusion that studies them in real time while the real infrastructure remains untouched.
+        </p>
+      </div>
+
+      <div class="terminal">
+        <div class="term-bar">
+          <span class="term-dot r"></span>
+          <span class="term-dot y"></span>
+          <span class="term-dot g"></span>
+          <span class="term-title">ghostshield.sys</span>
+        </div>
+        <div class="term-body">
+          <span class="term-line cmd"><span>$ intrusion_detected --source 185.62.x.x</span></span>
+          <span class="term-line out"><span>→ Threat level: CRITICAL</span></span>
+          <span class="term-line warn"><span>⚡ Generating phantom environment...</span></span>
+          <span class="term-line blank">‎</span>
+          <span class="term-line ok"><span>✓ Fake DB cloned (2,847 records)</span></span>
+          <span class="term-line ok"><span>✓ Ghost credentials active</span></span>
+          <span class="term-line ok"><span>✓ Fake transactions generated</span></span>
+          <span class="term-line warn"><span>👁 Attacker entering shadow env...</span></span>
+          <span class="term-line cmd"><span>$ monitor --intel <span class="term-cursor"></span></span></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- WHAT IT IS -->
+  <section>
+    <div class="section-label">01 What is it</div>
+
+    <div style="max-width: 800px; margin-bottom: 48px;">
+      <p style="font-size: 17px; line-height: 1.9; color: var(--text);">
+        Traditional security <strong style="color:#fff">blocks, alerts, and removes.</strong> GhostShield does something entirely different: it <strong style="color: var(--accent)">welcomes the attacker in</strong> — into a perfect, AI-generated simulation of the real system. Every file, credential, database, and user they encounter is fabricated. While the attacker believes they've succeeded, they're actually inside a cage that is studying their every move.
+      </p>
+    </div>
+
+    <div class="phase-grid">
+      <div class="phase">
+        <div class="phase-number">01</div>
+        <h3>Intrusion Detected</h3>
+        <p>The moment an attacker breaches the perimeter, GhostShield identifies the intrusion and makes a decision in milliseconds: don't block — redirect.</p>
+      </div>
+      <div class="phase">
+        <div class="phase-number">02</div>
+        <h3>Phantom Spun Up</h3>
+        <p>AI generates a complete, convincing mirror of the real system in real time — fake databases, fake credentials, fake user behavior, fake network traffic. Indistinguishable from the real thing.</p>
+      </div>
+      <div class="phase">
+        <div class="phase-number">03</div>
+        <h3>Attacker Studies Themselves</h3>
+        <p>Every click, command, and technique the attacker uses is logged. The AI builds a full behavioral profile: tools used, zero-days exploited, origin patterns, target priorities.</p>
+      </div>
+      <div class="phase">
+        <div class="phase-number">04</div>
+        <h3>Global Intelligence Shared</h3>
+        <p>The attack pattern is stripped of sensitive context and shared across the network. Every organization running GhostShield is now pre-armed against this exact technique before it's ever used on them.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GHOST ENVIRONMENT DEMO -->
+  <section>
+    <div class="section-label">02 What the attacker sees vs what is real</div>
+
+    <div class="ghost-demo">
+      <div class="ghost-pane">
+        <div class="pane-label real">⚠ REAL SYSTEM — Protected</div>
+        <div class="data-row">
+          <span class="data-key">customer_db</span>
+          <span class="data-val real-val">14.2M records</span>
+          <span class="ghost-tag ai">HIDDEN</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">admin_password</span>
+          <span class="data-val classified">CLASSIFIED</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">api_keys</span>
+          <span class="data-val real-val">AWS prod keys</span>
+          <span class="ghost-tag ai">HIDDEN</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">transaction_log</span>
+          <span class="data-val real-val">$2.1B processed</span>
+          <span class="ghost-tag ai">HIDDEN</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">server_ip</span>
+          <span class="data-val classified">CLASSIFIED</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">attacker_status</span>
+          <span class="data-val" style="color: #fff;">Never arrived here</span>
+        </div>
+      </div>
+
+      <div class="ghost-pane">
+        <div class="pane-label fake">✓ GHOST ENVIRONMENT — What attacker sees</div>
+        <div class="data-row">
+          <span class="data-key">customer_db</span>
+          <span class="data-val fake-val">14.2M records ✓</span>
+          <span class="ghost-tag ai">AI GEN</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">admin_password</span>
+          <span class="data-val fake-val">x9kP!mR2qL7v</span>
+          <span class="ghost-tag ai">FAKE</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">api_keys</span>
+          <span class="data-val fake-val">AKIAIO58EXAMPLE</span>
+          <span class="ghost-tag ai">TRAP</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">transaction_log</span>
+          <span class="data-val fake-val">$2.1B — 847 entries</span>
+          <span class="ghost-tag ai">AI GEN</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">server_ip</span>
+          <span class="data-val fake-val">10.0.0.47</span>
+          <span class="ghost-tag ai">DECOY</span>
+        </div>
+        <div class="data-row">
+          <span class="data-key">attacker_status</span>
+          <span class="data-val" style="color: var(--accent);">Fully monitored 👁</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="monitor-box">
+      <div class="monitor-stat">
+        <span class="n">00:47:23</span>
+        <span class="l">Time attacker in shadow env</span>
+      </div>
+      <div class="monitor-divider"></div>
+      <div class="monitor-stat">
+        <span class="n">247</span>
+        <span class="l">Commands logged</span>
+      </div>
+      <div class="monitor-divider"></div>
+      <div class="monitor-stat">
+        <span class="n">3</span>
+        <span class="l">Zero-days identified</span>
+      </div>
+      <div class="monitor-divider"></div>
+      <div class="monitor-stat">
+        <span class="n">$0</span>
+        <span class="l">Real data compromised</span>
+      </div>
+      <div class="monitor-divider"></div>
+      <div class="monitor-stat">
+        <span class="n">14K</span>
+        <span class="l">Orgs pre-armed from this attack</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10X -->
+  <section>
+    <div class="section-label">03 Why this is 10x</div>
+
+    <div class="vs-block">
+      <div class="vs-side old">
+        <h3>Every existing security model</h3>
+        <div class="vs-item">
+          <span class="vs-icon">🚫</span>
+          <p><strong>Detects and blocks.</strong> The attacker learns what triggered the alarm, adjusts, and tries again.</p>
+        </div>
+        <div class="vs-item">
+          <span class="vs-icon">🔕</span>
+          <p><strong>Attackers are silent observers</strong> of your defenses. You learn nothing about them.</p>
+        </div>
+        <div class="vs-item">
+          <span class="vs-icon">♻️</span>
+          <p><strong>Every attack teaches the attacker</strong> more than it teaches the defender. The asymmetry compounds.</p>
+        </div>
+        <div class="vs-item">
+          <span class="vs-icon">⏰</span>
+          <p><strong>Zero-day exploits are unknown</strong> until damage is done. Defenders are always behind.</p>
+        </div>
+      </div>
+
+      <div class="vs-side new">
+        <h3>GhostShield</h3>
+        <div class="vs-item">
+          <span class="vs-icon">🪤</span>
+          <p><strong>Welcomes and contains.</strong> Attackers think they succeeded — and spend hours revealing everything.</p>
+        </div>
+        <div class="vs-item">
+          <span class="vs-icon">🔬</span>
+          <p><strong>Every breach becomes a lab.</strong> Behavioral fingerprint, tools, zero-days — all extracted from the attacker involuntarily.</p>
+        </div>
+        <div class="vs-item">
+          <span class="vs-icon">🌐</span>
+          <p><strong>Every attack teaches the network.</strong> Intelligence from one breach pre-arms thousands of other organizations before the same technique is reused.</p>
+        </div>
+        <div class="vs-item">
+          <span class="vs-icon">🔄</span>
+          <p><strong>Zero-days are neutralized in the ghost env</strong> — identified, studied, and patched before they ever reach production.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXISTING -->
+  <section>
+    <div class="section-label">04 What exists today and why it's not enough</div>
+
+    <div class="existing-list">
+      <div class="existing-item">
+        <div>
+          <div class="ex-name">Thinkst Canary</div>
+          <div class="ex-type">Honeytokens</div>
+        </div>
+        <div class="ex-does">Places "tripwire" files and credentials that alert when accessed. Simple, effective for detection. Used by security teams globally.</div>
+        <div class="ex-gap">Static tokens. Not an environment. Attacker opens one file, gets caught — but learns to avoid tripwires next time. No sustained intelligence gathering possible.</div>
+      </div>
+      <div class="existing-item">
+        <div>
+          <div class="ex-name">Acalvio ShadowPlex</div>
+          <div class="ex-type">Deception Platform</div>
+        </div>
+        <div class="ex-does">Enterprise deception platform with decoys, fake assets, and attacker detection. Most advanced existing solution in this category.</div>
+        <div class="ex-gap">Pre-configured decoys. Not AI-generated in real time. Phantom environment is static and can be fingerprinted by sophisticated attackers. Does not learn or adapt.</div>
+      </div>
+      <div class="existing-item">
+        <div>
+          <div class="ex-name">Traditional Honeypots</div>
+          <div class="ex-type">NIST Standard</div>
+        </div>
+        <div class="ex-does">Isolated fake systems designed to attract and study attackers. The conceptual predecessor to this idea. Academic and government use for decades.</div>
+        <div class="ex-gap">Manually configured, obviously fake to sophisticated attackers, not real-time adaptive, no AI generation, and not connected to a live shared intelligence network.</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 24px; padding: 28px; border: 1px solid rgba(0,255,65,0.1); background: rgba(0,255,65,0.02);">
+      <p style="font-size: 14px; color: var(--muted); line-height: 1.8;">
+        <strong style="color: var(--accent);">The critical leap:</strong> All existing deception technology is static and manual. GhostShield's 10x claim is an AI that generates a convincing, dynamically adaptive phantom environment in milliseconds — one that evolves in real time to match what the attacker expects to find, making it impossible to distinguish from the real system even for sophisticated nation-state actors.
+      </p>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <div class="final-quote">
+    <div class="big-text">
+      IN THE FUTURE, ATTACKERS WON'T BREACH SYSTEMS.<br>
+      <span class="dim">THEY'LL BREACH THE ILLUSIONS WE BUILT FOR THEM.</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
